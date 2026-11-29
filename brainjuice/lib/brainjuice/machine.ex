@@ -5,11 +5,23 @@ defmodule Brainjuice.Machine do
 
   def new(program, input), do: %Machine{program: program, input: input}
 
-  def run(%Machine{} = machine), do: if(halted?(machine), do: machine, else: run(step(machine)))
+  def run(%Machine{} = machine) do
+    case step(machine) do
+      {:ok, machine} -> run(machine)
+      {:halted, machine} -> {:ok, machine}
+      {:error, _reason, _machine} = error -> error
+    end
+  end
 
   def step(%Machine{} = machine) do
-    op = elem(machine.program.ops, machine.pc)
-    exec(machine, op)
+    if halted?(machine) do
+      {:halted, machine}
+    else
+      case elem(machine.program.ops, machine.pc) do
+        :left when machine.tape.head == 0 -> {:error, :left_of_cell_zero, machine}
+        op -> {:ok, exec(machine, op)}
+      end
+    end
   end
 
   def halted?(%Machine{} = machine), do: machine.pc >= tuple_size(machine.program.ops)

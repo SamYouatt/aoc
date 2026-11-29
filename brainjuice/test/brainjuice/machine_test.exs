@@ -6,63 +6,71 @@ defmodule Brainjuice.MachineTest do
   describe "step" do
     test "+ increments the current cell and advances" do
       m = machine("-+", pc: 1)
-      assert Machine.step(m) == %Machine{m | pc: 2, tape: %Tape{data: %{0 => 1}}}
+      assert Machine.step(m) == {:ok, %Machine{m | pc: 2, tape: %Tape{data: %{0 => 1}}}}
     end
 
     test "- decrements the current cell and advances" do
       m = machine("+-", pc: 1, tape: %Tape{data: %{0 => 3}})
-      assert Machine.step(m) == %Machine{m | pc: 2, tape: %Tape{data: %{0 => 2}}}
+      assert Machine.step(m) == {:ok, %Machine{m | pc: 2, tape: %Tape{data: %{0 => 2}}}}
     end
 
     test "> moves the head right and advances" do
       m = machine("+>", pc: 1, tape: %Tape{head: 2})
-      assert Machine.step(m) == %Machine{m | pc: 2, tape: %Tape{head: 3}}
+      assert Machine.step(m) == {:ok, %Machine{m | pc: 2, tape: %Tape{head: 3}}}
     end
 
     test "< moves the head left and advances" do
       m = machine("+<", pc: 1, tape: %Tape{head: 2})
-      assert Machine.step(m) == %Machine{m | pc: 2, tape: %Tape{head: 1}}
+      assert Machine.step(m) == {:ok, %Machine{m | pc: 2, tape: %Tape{head: 1}}}
     end
 
-    test "< at cell 0 raises" do
-      assert_raise ArgumentError, fn -> Machine.step(machine("<")) end
+    test "< at cell 0 returns an error and leaves the machine unchanged" do
+      m = machine("+<", pc: 1, tape: %Tape{data: %{0 => 5}})
+      assert Machine.step(m) == {:error, :left_of_cell_zero, m}
+    end
+
+    test "on a halted machine returns it unchanged" do
+      m = machine("+", pc: 1, tape: %Tape{data: %{0 => 1}})
+      assert Machine.step(m) == {:halted, m}
     end
 
     test ". appends the current cell to the output as a byte" do
       m = machine("+.", pc: 1, tape: %Tape{data: %{0 => ?i}}, output: "H")
-      assert Machine.step(m) == %Machine{m | pc: 2, output: "Hi"}
+      assert Machine.step(m) == {:ok, %Machine{m | pc: 2, output: "Hi"}}
     end
 
     test ", writes the next input byte to the current cell and consumes it" do
       m = machine("+,", pc: 1, input: "ab")
-      assert Machine.step(m) == %Machine{m | pc: 2, input: "b", tape: %Tape{data: %{0 => ?a}}}
+
+      assert Machine.step(m) ==
+               {:ok, %Machine{m | pc: 2, input: "b", tape: %Tape{data: %{0 => ?a}}}}
     end
 
     test ", at EOF writes 0 and advances" do
       m = machine("+,", pc: 1, tape: %Tape{data: %{0 => 7}})
-      assert Machine.step(m) == %Machine{m | pc: 2, tape: %Tape{data: %{0 => 0}}}
+      assert Machine.step(m) == {:ok, %Machine{m | pc: 2, tape: %Tape{data: %{0 => 0}}}}
     end
   end
 
   describe "step jumps" do
     test "[ on a zero cell jumps past its matching ]" do
       m = machine("+[-]+", pc: 1)
-      assert Machine.step(m) == %Machine{m | pc: 4}
+      assert Machine.step(m) == {:ok, %Machine{m | pc: 4}}
     end
 
     test "[ on a non-zero cell enters the loop" do
       m = machine("+[-]+", pc: 1, tape: %Tape{data: %{0 => 2}})
-      assert Machine.step(m) == %Machine{m | pc: 2}
+      assert Machine.step(m) == {:ok, %Machine{m | pc: 2}}
     end
 
     test "] on a non-zero cell jumps back to just after its matching [" do
       m = machine("+[-]+", pc: 3, tape: %Tape{data: %{0 => 2}})
-      assert Machine.step(m) == %Machine{m | pc: 2}
+      assert Machine.step(m) == {:ok, %Machine{m | pc: 2}}
     end
 
     test "] on a zero cell leaves the loop" do
       m = machine("+[-]+", pc: 3)
-      assert Machine.step(m) == %Machine{m | pc: 4}
+      assert Machine.step(m) == {:ok, %Machine{m | pc: 4}}
     end
   end
 
@@ -80,34 +88,44 @@ defmodule Brainjuice.MachineTest do
   describe "run" do
     test "runs a loop until its cell reaches zero" do
       m = machine("++[->+<]")
-      assert Machine.run(m) == %Machine{m | pc: 8, tape: %Tape{data: %{0 => 0, 1 => 2}}}
+      assert Machine.run(m) == {:ok, %Machine{m | pc: 8, tape: %Tape{data: %{0 => 0, 1 => 2}}}}
     end
 
     test "runs nested loops" do
       m = machine("++[>+++[>+<-]<-]")
-      assert Machine.run(m) == %Machine{m | pc: 16, tape: %Tape{data: %{0 => 0, 1 => 0, 2 => 6}}}
+
+      assert Machine.run(m) ==
+               {:ok, %Machine{m | pc: 16, tape: %Tape{data: %{0 => 0, 1 => 0, 2 => 6}}}}
     end
 
     test "never enters a loop whose cell starts at zero" do
       m = machine("[+]")
-      assert Machine.run(m) == %Machine{m | pc: 3}
+      assert Machine.run(m) == {:ok, %Machine{m | pc: 3}}
     end
 
     test "echoes input to output until EOF" do
       m = machine(",[.,]", input: "hi")
 
-      assert Machine.run(m) == %Machine{
-               m
-               | pc: 5,
-                 input: "",
-                 output: "hi",
-                 tape: %Tape{data: %{0 => 0}}
-             }
+      assert Machine.run(m) ==
+               {:ok,
+                %Machine{
+                  m
+                  | pc: 5,
+                    input: "",
+                    output: "hi",
+                    tape: %Tape{data: %{0 => 0}}
+                }}
     end
 
     test "returns an empty program unchanged" do
       m = machine("")
-      assert Machine.run(m) == m
+      assert Machine.run(m) == {:ok, m}
+    end
+
+    test "stops at the op that moved left of cell 0, keeping the output so far" do
+      m = machine("+.><<+")
+      expected = %Machine{m | pc: 4, output: <<1>>, tape: %Tape{data: %{0 => 1}}}
+      assert Machine.run(m) == {:error, :left_of_cell_zero, expected}
     end
   end
 
