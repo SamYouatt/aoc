@@ -11,6 +11,14 @@ defmodule Brainjuice.ParserTest do
       assert program.jumps == %{}
     end
 
+    test "parses # as a breakpoint op that counts towards jump indices" do
+      assert Parser.parse("[ #-]") == %Program{
+               ops: {:jump_if_zero, :breakpoint, :dec, :jump_not_zero},
+               jumps: %{0 => 3, 3 => 0},
+               positions: {0, 2, 3, 4}
+             }
+    end
+
     test "ignores comment characters" do
       program = Parser.parse("a+ b\n-c")
       assert program.ops == {:inc, :dec}

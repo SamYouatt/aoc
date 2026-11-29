@@ -34,6 +34,11 @@ defmodule Brainjuice.MachineTest do
       assert Machine.step(m) == {:halted, m}
     end
 
+    test "# reports a breakpoint and moves past it without touching anything else" do
+      m = machine("+#", pc: 1, tape: %Tape{data: %{0 => 1}}, output: "H")
+      assert Machine.step(m) == {:breakpoint, %Machine{m | pc: 2}}
+    end
+
     test ". appends the current cell to the output as a byte" do
       m = machine("+.", pc: 1, tape: %Tape{data: %{0 => ?i}}, output: "H")
       assert Machine.step(m) == {:ok, %Machine{m | pc: 2, output: "Hi"}}
@@ -120,6 +125,11 @@ defmodule Brainjuice.MachineTest do
     test "returns an empty program unchanged" do
       m = machine("")
       assert Machine.run(m) == {:ok, m}
+    end
+
+    test "runs straight through breakpoints" do
+      m = machine("+#+[-#]")
+      assert Machine.run(m) == {:ok, %Machine{m | pc: 7, tape: %Tape{data: %{0 => 0}}}}
     end
 
     test "stops at the op that moved left of cell 0, keeping the output so far" do

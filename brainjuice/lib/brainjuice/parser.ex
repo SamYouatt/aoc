@@ -30,6 +30,9 @@ defmodule Brainjuice.Parser do
   defp do_parse(<<">", rest::binary>>, state),
     do: do_parse(rest, push_op(state, :right))
 
+  defp do_parse(<<"#", rest::binary>>, state),
+    do: do_parse(rest, push_op(state, :breakpoint))
+
   defp do_parse(<<"[", rest::binary>>, %State{} = state) do
     state = %State{state | open: [{state.op_index, state.position} | state.open]}
     do_parse(rest, push_op(state, :jump_if_zero))

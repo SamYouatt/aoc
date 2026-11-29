@@ -8,6 +8,7 @@ defmodule Brainjuice.Machine do
   def run(%Machine{} = machine) do
     case step(machine) do
       {:ok, machine} -> run(machine)
+      {:breakpoint, machine} -> run(machine)
       {:halted, machine} -> {:ok, machine}
       {:error, _reason, _machine} = error -> error
     end
@@ -19,6 +20,7 @@ defmodule Brainjuice.Machine do
     else
       case elem(machine.program.ops, machine.pc) do
         :left when machine.tape.head == 0 -> {:error, :left_of_cell_zero, machine}
+        :breakpoint -> {:breakpoint, %Machine{machine | pc: machine.pc + 1}}
         op -> {:ok, exec(machine, op)}
       end
     end
