@@ -1,0 +1,65 @@
+#!/usr/bin/env bash
+# Installs the latest Erlang/OTP and Elixir releases using the same prebuilt
+# binaries as https://elixir-lang.org/install.sh (which refuses non-Ubuntu hosts).
+set -euo pipefail
+
+root="$HOME/.elixir-install/installs"
+arch=$(dpkg --print-architecture)
+
+latest_tag() {
+  curl -fsSI --retry 3 "https://github.com/$1/releases/latest" |
+    awk 'tolower($1) == "location:" { print $2 }' | tr -d '\r' | xargs basename
+}
+
+otp_version=$(latest_tag erlef/otp_builds)
+otp_version=${otp_version#OTP-}
+elixir_version=$(latest_tag elixir-lang/elixir)
+elixir_version=${elixir_version#v}
+
+# Use the newest OTP the Elixir release has a precompiled build for.
+otp_major=${otp_version%%.*}
+elixir_otp=$otp_major
+until curl -fsSI --retry 3 -o /dev/null \
+  "https://github.com/elixir-lang/elixir/releases/download/v$elixir_version/elixir-otp-$elixir_otp.zip"; do
+  elixir_otp=$((elixir_otp - 1))
+  if (( elixir_otp < otp_major - 3 )); then
+    echo "no Elixir $elixir_version build for OTP $otp_major" >&2
+    exit 1
+  fi
+done
+
+otp_dir="$root/otp/$otp_version"
+elixir_dir="$root/elixir/$elixir_version-otp-$elixir_otp"
+echo "OTP $otp_version, Elixir $elixir_version (otp-$elixir_otp)"
+
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+
+if [ ! -x "$otp_dir/bin/erl" ]; then
+  echo "installing OTP $otp_version"
+  rm -rf "$otp_dir" && mkdir -p "$otp_dir"
+  curl -fsSL --retry 3 -o "$tmp/otp.tar.gz" \
+    "https://builds.hex.pm/builds/otp/$arch/ubuntu-24.04/OTP-$otp_version.tar.gz"
+  tar xzf "$tmp/otp.tar.gz" --strip-components 1 -C "$otp_dir"
+  (cd "$otp_dir" && ./Install -sasl "$PWD" >/dev/null)
+fi
+
+if [ ! -x "$elixir_dir/bin/elixir" ]; then
+  echo "installing Elixir $elixir_version"
+  rm -rf "$elixir_dir" && mkdir -p "$elixir_dir"
+  curl -fsSL --retry 3 -o "$tmp/elixir.zip" \
+    "https://github.com/elixir-lang/elixir/releases/download/v$elixir_version/elixir-otp-$elixir_otp.zip"
+  unzip -q "$tmp/elixir.zip" -d "$elixir_dir"
+fi
+
+# Expose on the default PATH so every shell and service sees them.
+for bin in erl erlc escript; do
+  sudo ln -sfn "$otp_dir/bin/$bin" "/usr/local/bin/$bin"
+done
+for bin in elixir elixirc iex mix; do
+  sudo ln -sfn "$elixir_dir/bin/$bin" "/usr/local/bin/$bin"
+done
+
+mix local.hex --force --if-missing >/dev/null
+mix local.rebar --force --if-missing >/dev/null
+elixir --version
