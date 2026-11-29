@@ -3,7 +3,10 @@ defmodule Brainjuice.Machine do
 
   defstruct program: %Program{}, pc: 0, tape: %Tape{}, input: "", output: ""
 
-  def new(program, input), do: %Machine{program: program, input: input}
+  def new(program, input, opts \\ []) do
+    tape = struct!(Tape, Keyword.validate!(opts, [:cell_bits]))
+    %Machine{program: program, input: input, tape: tape}
+  end
 
   def run(%Machine{} = machine) do
     case step(machine) do

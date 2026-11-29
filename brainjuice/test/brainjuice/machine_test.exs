@@ -44,6 +44,11 @@ defmodule Brainjuice.MachineTest do
       assert Machine.step(m) == {:ok, %Machine{m | pc: 2, output: "Hi"}}
     end
 
+    test ". outputs only the low byte of a cell above 255" do
+      m = machine("+.", pc: 1, tape: %Tape{data: %{0 => 256 + ?A}})
+      assert Machine.step(m) == {:ok, %Machine{m | pc: 2, output: "A"}}
+    end
+
     test ", writes the next input byte to the current cell and consumes it" do
       m = machine("+,", pc: 1, input: "ab")
 
@@ -76,6 +81,18 @@ defmodule Brainjuice.MachineTest do
     test "] on a zero cell leaves the loop" do
       m = machine("+[-]+", pc: 3)
       assert Machine.step(m) == {:ok, %Machine{m | pc: 4}}
+    end
+  end
+
+  describe "new" do
+    test "uses 32-bit cells by default" do
+      {:ok, m} = Parser.parse("-") |> Machine.new("") |> Machine.run()
+      assert m.tape.data == %{0 => 4_294_967_295}
+    end
+
+    test "takes the cell size as an option" do
+      {:ok, m} = Parser.parse("-") |> Machine.new("", cell_bits: 8) |> Machine.run()
+      assert m.tape.data == %{0 => 255}
     end
   end
 

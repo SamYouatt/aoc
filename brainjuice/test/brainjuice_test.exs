@@ -15,6 +15,12 @@ defmodule BrainjuiceTest do
       assert Brainjuice.interpret(">,[>,]<[.<]", "hello") == {:ok, "olleh"}
     end
 
+    test "uses 32-bit cells by default and takes the cell size as an option" do
+      source = File.read!("test/fixtures/cellsize.b")
+      assert Brainjuice.interpret(source) == {:ok, "32 bit cells\n"}
+      assert Brainjuice.interpret(source, "", cell_bits: 8) == {:ok, "8 bit cells\n"}
+    end
+
     test "returns the error and the machine where it stopped" do
       assert {:error, :left_of_cell_zero, machine} = Brainjuice.interpret("+<")
       assert elem(machine.program.positions, machine.pc) == 1

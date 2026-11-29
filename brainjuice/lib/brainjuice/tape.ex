@@ -1,7 +1,7 @@
 defmodule Brainjuice.Tape do
   alias Brainjuice.Tape
 
-  defstruct data: %{}, head: 0
+  defstruct data: %{}, head: 0, cell_bits: 32
 
   def inc(%Tape{} = tape), do: write(tape, read(tape) + 1)
   def dec(%Tape{} = tape), do: write(tape, read(tape) - 1)
@@ -14,9 +14,7 @@ defmodule Brainjuice.Tape do
   def read(%Tape{} = tape), do: Map.get(tape.data, tape.head, 0)
 
   def write(%Tape{} = tape, value) when is_integer(value) do
-    data = Map.put(tape.data, tape.head, mod(value))
+    data = Map.put(tape.data, tape.head, Integer.mod(value, 2 ** tape.cell_bits))
     %Tape{tape | data: data}
   end
-
-  defp mod(num), do: Integer.mod(num, 256)
 end

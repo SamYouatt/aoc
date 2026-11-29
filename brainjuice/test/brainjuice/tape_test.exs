@@ -14,8 +14,18 @@ defmodule Brainjuice.TapeTest do
       assert tape.data == %{0 => 3}
     end
 
-    test "inc on 255 wraps" do
+    test "inc on 255 wraps to 0 with 8-bit cells" do
+      tape = Tape.inc(%Tape{cell_bits: 8, data: %{0 => 255}})
+      assert tape.data == %{0 => 0}
+    end
+
+    test "inc on 255 carries on to 256 with the default 32-bit cells" do
       tape = Tape.inc(%Tape{data: %{0 => 255}})
+      assert tape.data == %{0 => 256}
+    end
+
+    test "inc on the 32-bit max wraps to 0" do
+      tape = Tape.inc(%Tape{data: %{0 => 4_294_967_295}})
       assert tape.data == %{0 => 0}
     end
 
@@ -26,13 +36,13 @@ defmodule Brainjuice.TapeTest do
   end
 
   describe "dec" do
-    test "dec on init gives 255" do
+    test "dec on init wraps to the 32-bit max by default" do
       tape = Tape.dec(%Tape{})
-      assert tape.data == %{0 => 255}
+      assert tape.data == %{0 => 4_294_967_295}
     end
 
-    test "dec on 0 wraps to 255" do
-      tape = Tape.dec(%Tape{data: %{0 => 0}})
+    test "dec on 0 wraps to 255 with 8-bit cells" do
+      tape = Tape.dec(%Tape{cell_bits: 8, data: %{0 => 0}})
       assert tape.data == %{0 => 255}
     end
 
@@ -96,7 +106,7 @@ defmodule Brainjuice.TapeTest do
 
     test "wraps big inputs before writing" do
       tape =
-        %Tape{data: %{0 => 2}, head: 0}
+        %Tape{cell_bits: 8, data: %{0 => 2}, head: 0}
         |> Tape.write(278)
 
       assert tape.data == %{0 => 22}
@@ -104,10 +114,15 @@ defmodule Brainjuice.TapeTest do
 
     test "wraps underflow inputs before writing" do
       tape =
-        %Tape{data: %{0 => 2}, head: 0}
+        %Tape{cell_bits: 8, data: %{0 => 2}, head: 0}
         |> Tape.write(-1)
 
       assert tape.data == %{0 => 255}
+    end
+
+    test "wraps inputs past the 32-bit max by default" do
+      tape = Tape.write(%Tape{}, 4_294_967_296 + 278)
+      assert tape.data == %{0 => 278}
     end
   end
 end
