@@ -991,7 +991,7 @@ defmodule BrainjuiceDebuggerWeb.DebuggerLive do
   defp marks(nil, _source), do: %{}
 
   defp marks(machine, source) do
-    for {kind, position} <- active_marks(machine), into: %{} do
+    for {kind, position} <- active_marks(machine, source), into: %{} do
       {kind, source |> binary_part(0, position) |> utf16_length()}
     end
   end
@@ -999,15 +999,20 @@ defmodule BrainjuiceDebuggerWeb.DebuggerLive do
   defp utf16_length(text),
     do: text |> :unicode.characters_to_binary(:utf8, :utf16) |> byte_size() |> div(2)
 
-  defp active_marks(machine) do
+  defp active_marks(machine, source) do
     %{program: program, pc: pc} = machine
 
     cond do
       Machine.halted?(machine) ->
         []
 
-      elem(program.ops, pc) == :left and machine.tape.head == 0 ->
+      match?({:error, _, _}, Machine.step(machine)) ->
         [failed: elem(program.positions, pc)]
+
+      match?({:multiply_loop, _, _}, elem(program.ops, pc)) ->
+        open = elem(program.positions, pc)
+        {close, 1} = :binary.match(source, "]", scope: {open, byte_size(source) - open})
+        [current: open, match: close]
 
       Map.has_key?(program.jumps, pc) ->
         [

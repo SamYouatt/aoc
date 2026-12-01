@@ -118,6 +118,26 @@ defmodule BrainjuiceDebuggerWeb.DebuggerLiveTest do
     render_click(view, "run")
     assert text(view, "#status") =~ "< moved left of cell 0"
     assert text(view, "#status") =~ "pc 2/3"
+
+    edit(view, "+[-<+>]")
+    render_click(view, "run")
+    assert text(view, "#status") =~ "< moved left of cell 0"
+    assert has_element?(view, "#source[data-failed='1']")
+  end
+
+  test "runs a move/add loop as one step, marking both of its brackets", %{conn: conn} do
+    {:ok, view, _html} = live(conn, ~p"/")
+    edit(view, "+++[->++<]")
+
+    render_click(view, "step")
+    render_click(view, "step")
+    render_click(view, "step")
+    assert has_element?(view, "#source[data-current='3'][data-match='9']")
+
+    render_click(view, "step")
+    assert text(view, "#steps") == "steps 4"
+    assert text(view, "#status") =~ "pc 4/4"
+    assert text(view, "[title='cell 1']") == "6"
   end
 
   test "shows unbalanced brackets as a parse error", %{conn: conn} do
