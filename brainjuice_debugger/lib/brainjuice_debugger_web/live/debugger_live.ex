@@ -875,7 +875,9 @@ defmodule BrainjuiceDebuggerWeb.DebuggerLive do
       >
         <span class="truncate">{name}</span>
         <span class="text-right text-faint">{address}</span>
-        <span class={["text-right", value == 0 && "text-faint"]}>{value}</span>
+        <span class={["cursor-text select-text text-right", value == 0 && "text-faint"]}>
+          {value}
+        </span>
         <span class="text-io">{glyph(value)}</span>
       </div>
       <div
@@ -926,7 +928,7 @@ defmodule BrainjuiceDebuggerWeb.DebuggerLive do
                 !cell.head && cell.name && "bg-primary/15"
               ]}
             >
-              <span class="leading-4">{cell.value}</span>
+              <span class="cursor-text select-text leading-4">{cell.value}</span>
               <span class={[
                 "h-3 text-[10px] leading-3",
                 if(cell.head, do: "text-white/80", else: "text-io")
