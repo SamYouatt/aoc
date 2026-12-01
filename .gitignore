@@ -20,3 +20,6 @@ inputs/
 
 # Ignore ocaml
 _build/
+
+# Ignore BEAM crash dumps
+erl_crash.dump
