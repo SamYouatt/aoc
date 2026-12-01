@@ -24,12 +24,31 @@ defmodule Brainjuice.Machine do
       case elem(machine.program.ops, machine.pc) do
         :left when machine.tape.head == 0 -> {:error, :left_of_cell_zero, machine}
         :breakpoint -> {:breakpoint, %Machine{machine | pc: machine.pc + 1}}
+        {:multiply_loop, targets, min_offset} -> multiply_loop(machine, targets, min_offset)
         op -> {:ok, exec(machine, op)}
       end
     end
   end
 
   def halted?(%Machine{} = machine), do: machine.pc >= tuple_size(machine.program.ops)
+
+  defp multiply_loop(%Machine{tape: tape} = machine, targets, min_offset) do
+    case Tape.read(tape) do
+      0 ->
+        {:ok, %Machine{machine | pc: machine.pc + 1}}
+
+      _count when tape.head + min_offset < 0 ->
+        {:error, :left_of_cell_zero, machine}
+
+      count ->
+        tape =
+          Enum.reduce(targets, tape, fn {offset, delta}, tape ->
+            Tape.add(tape, offset, delta * count)
+          end)
+
+        {:ok, %Machine{machine | pc: machine.pc + 1, tape: Tape.write(tape, 0)}}
+    end
+  end
 
   defp exec(%Machine{} = machine, :inc),
     do: %Machine{machine | pc: machine.pc + 1, tape: Tape.inc(machine.tape)}

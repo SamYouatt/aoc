@@ -13,6 +13,12 @@ defmodule Brainjuice.Tape do
 
   def read(%Tape{} = tape), do: Map.get(tape.data, tape.head, 0)
 
+  def add(%Tape{} = tape, offset, amount) when is_integer(amount) do
+    index = tape.head + offset
+    value = Integer.mod(Map.get(tape.data, index, 0) + amount, 2 ** tape.cell_bits)
+    %Tape{tape | data: Map.put(tape.data, index, value)}
+  end
+
   def write(%Tape{} = tape, value) when is_integer(value) do
     data = Map.put(tape.data, tape.head, Integer.mod(value, 2 ** tape.cell_bits))
     %Tape{tape | data: data}

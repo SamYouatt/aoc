@@ -64,23 +64,53 @@ defmodule Brainjuice.MachineTest do
 
   describe "step jumps" do
     test "[ on a zero cell jumps past its matching ]" do
-      m = machine("+[-]+", pc: 1)
+      m = machine("+[.]+", pc: 1)
       assert Machine.step(m) == {:ok, %Machine{m | pc: 4}}
     end
 
     test "[ on a non-zero cell enters the loop" do
-      m = machine("+[-]+", pc: 1, tape: %Tape{data: %{0 => 2}})
+      m = machine("+[.]+", pc: 1, tape: %Tape{data: %{0 => 2}})
       assert Machine.step(m) == {:ok, %Machine{m | pc: 2}}
     end
 
     test "] on a non-zero cell jumps back to just after its matching [" do
-      m = machine("+[-]+", pc: 3, tape: %Tape{data: %{0 => 2}})
+      m = machine("+[.]+", pc: 3, tape: %Tape{data: %{0 => 2}})
       assert Machine.step(m) == {:ok, %Machine{m | pc: 2}}
     end
 
     test "] on a zero cell leaves the loop" do
-      m = machine("+[-]+", pc: 3)
+      m = machine("+[.]+", pc: 3)
       assert Machine.step(m) == {:ok, %Machine{m | pc: 4}}
+    end
+  end
+
+  describe "step multiply loops" do
+    test "adds each target's delta times the loop cell in one step, then zeroes the cell" do
+      m = machine("[->+++>>-<<<]", tape: %Tape{head: 1, data: %{1 => 4, 2 => 1}})
+      expected = %Tape{head: 1, data: %{1 => 0, 2 => 13, 4 => 4_294_967_292}}
+      assert Machine.step(m) == {:ok, %Machine{m | pc: 1, tape: expected}}
+    end
+
+    test "wraps targets at the cell size" do
+      m = machine("[->++<]", tape: %Tape{cell_bits: 8, data: %{0 => 200}})
+      expected = %Tape{cell_bits: 8, data: %{0 => 0, 1 => 144}}
+      assert Machine.step(m) == {:ok, %Machine{m | pc: 1, tape: expected}}
+    end
+
+    test "on a zero cell skips the loop, even one that would reach left of cell 0" do
+      m = machine("[-<+>]")
+      assert Machine.step(m) == {:ok, %Machine{m | pc: 1}}
+    end
+
+    test "errors when a pass would move left of cell 0, leaving the machine unchanged" do
+      m = machine("[-<<+>>]", tape: %Tape{head: 1, data: %{1 => 3}})
+      assert Machine.step(m) == {:error, :left_of_cell_zero, m}
+    end
+
+    test "reaches left when there is room" do
+      m = machine("[-<<+>>]", tape: %Tape{head: 2, data: %{2 => 3}})
+      expected = %Tape{head: 2, data: %{0 => 3, 2 => 0}}
+      assert Machine.step(m) == {:ok, %Machine{m | pc: 1, tape: expected}}
     end
   end
 
@@ -109,15 +139,17 @@ defmodule Brainjuice.MachineTest do
 
   describe "run" do
     test "runs a loop until its cell reaches zero" do
-      m = machine("++[->+<]")
-      assert Machine.run(m) == {:ok, %Machine{m | pc: 8, tape: %Tape{data: %{0 => 0, 1 => 2}}}}
+      m = machine("++[>+<.-]")
+
+      assert Machine.run(m) ==
+               {:ok, %Machine{m | pc: 9, output: <<2, 1>>, tape: %Tape{data: %{0 => 0, 1 => 2}}}}
     end
 
     test "runs nested loops" do
       m = machine("++[>+++[>+<-]<-]")
 
       assert Machine.run(m) ==
-               {:ok, %Machine{m | pc: 16, tape: %Tape{data: %{0 => 0, 1 => 0, 2 => 6}}}}
+               {:ok, %Machine{m | pc: 11, tape: %Tape{data: %{0 => 0, 1 => 0, 2 => 6}}}}
     end
 
     test "never enters a loop whose cell starts at zero" do
