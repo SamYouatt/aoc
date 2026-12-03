@@ -80,6 +80,12 @@ defmodule Klaus.Grid do
     for x <- 0..(width - 1), do: Map.get(data, {x, y})
   end
 
+  @doc "Get all the values in a single column at x"
+  @spec col(t(), integer()) :: [any()]
+  def col(%__MODULE__{data: data, height: height}, x) do
+    for y <- 0..(height - 1), do: Map.get(data, {x, y})
+  end
+
   @doc "Get all the values and coords in a single row at y"
   @spec row_coords(t(), integer()) :: [{coord(), any()}]
   def row_coords(%__MODULE__{data: data, width: width}, y) do
