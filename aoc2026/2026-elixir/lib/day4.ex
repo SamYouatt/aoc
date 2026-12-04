@@ -5,6 +5,13 @@ defmodule Day4 do
     |> Enum.sum()
   end
 
+  def part2 do
+    4
+    |> Klaus.Input.read!()
+    |> String.replace("\n", "")
+    |> shortest_cycle()
+  end
+
   defp shortest_cycle(sequence) do
     chars = String.graphemes(sequence)
     Enum.find(1..length(chars), &cycle?(chars, &1))
