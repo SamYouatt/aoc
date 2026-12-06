@@ -25,14 +25,24 @@ defmodule Klaus.Input do
   end
 
   @doc """
+  Reads the given day input and returns its non-empty lines.
+  Expects inputs in `/inputs` of the format `dayXX.txt`.
+  """
+  @spec lines(integer()) :: [String.t()]
+  def lines(day) do
+    day
+    |> read!()
+    |> String.split("\n", trim: true)
+  end
+
+  @doc """
   Reads the given day input and maps a function over each line.
   Expects inputs in `/inputs` of the format `dayXX.txt`.
   """
   @spec parse_lines(integer(), (String.t() -> any())) :: list()
   def parse_lines(day, parser_fn) do
     day
-    |> read!()
-    |> String.split("\n", trim: true)
+    |> lines()
     |> Enum.map(parser_fn)
   end
 end
