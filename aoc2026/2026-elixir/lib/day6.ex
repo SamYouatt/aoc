@@ -1,4 +1,6 @@
 defmodule Day6 do
+  import Klaus.Coord, only: [add: 2, sub: 2]
+
   def part1, do: build_graph() |> find_center()
 
   def part2 do
@@ -70,9 +72,6 @@ defmodule Day6 do
       end)
     end)
   end
-
-  defp sub({ax, ay}, {bx, by}), do: {ax - bx, ay - by}
-  defp add({ax, ay}, {bx, by}), do: {ax + bx, ay + by}
 
   defp parse_line(line) do
     [x, rest] = String.split(line, "-")
