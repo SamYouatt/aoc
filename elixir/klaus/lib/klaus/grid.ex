@@ -129,6 +129,17 @@ defmodule Klaus.Grid do
     |> Enum.map(fn c -> get(grid, c) end)
   end
 
+  @directions %{up: {0, -1}, down: {0, 1}, left: {-1, 0}, right: {1, 0}}
+
+  @doc "Get neighbours and their directions. `default` if not in the grid"
+  @spec neighbours_by_direction(t(), coord(), any()) :: %{atom() => {coord(), any()}}
+  def neighbours_by_direction(%__MODULE__{} = grid, {x, y}, default \\ nil) do
+    Map.new(@directions, fn {dir, {dx, dy}} ->
+      coord = {x + dx, y + dy}
+      {dir, {coord, get(grid, coord, default)}}
+    end)
+  end
+
   @spec to_string(t(), (any() -> String.t())) :: String.t()
   def to_string(%__MODULE__{} = grid, formatter \\ &Kernel.to_string/1) do
     grid
