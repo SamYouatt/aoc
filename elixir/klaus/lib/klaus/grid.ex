@@ -129,6 +129,24 @@ defmodule Klaus.Grid do
     |> Enum.map(fn c -> get(grid, c) end)
   end
 
+  @doc "Get all the values and coords of in bound neighbours. Default is direct neighbours. :all can be specified to include diagonals"
+  @spec neighbour_coords(t(), coord(), :direct | :all) :: [{coord(), any()}]
+  def neighbour_coords(grid, coord, mode \\ :direct)
+
+  def neighbour_coords(%__MODULE__{} = grid, {x, y}, :direct) do
+    @neighbours
+    |> Enum.map(fn {dx, dy} -> {x + dx, y + dy} end)
+    |> Enum.filter(&in_bounds?(grid, &1))
+    |> Enum.map(fn c -> {c, get(grid, c)} end)
+  end
+
+  def neighbour_coords(%__MODULE__{} = grid, {x, y}, :all) do
+    @all_neighbours
+    |> Enum.map(fn {dx, dy} -> {x + dx, y + dy} end)
+    |> Enum.filter(&in_bounds?(grid, &1))
+    |> Enum.map(fn c -> {c, get(grid, c)} end)
+  end
+
   @directions %{up: {0, -1}, down: {0, 1}, left: {-1, 0}, right: {1, 0}}
 
   @doc "Get neighbours and their directions. `default` if not in the grid"
