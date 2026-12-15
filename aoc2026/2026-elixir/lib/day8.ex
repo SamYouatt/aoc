@@ -1,17 +1,34 @@
 defmodule Day8 do
-  def part1 do
+  def part1, do: solve(0)
+
+  def part2, do: solve(100_000_000_000_000)
+
+  defp solve(shift) do
     {seed, start, length} = parse()
-    extend(seed, 1, start, length)
+    start = start + shift
+
+    start..(start + length - 1)
+    |> Enum.map(&find(&1, seed))
+    |> Enum.join()
   end
 
-  defp extend(password, index, start, length) do
-    if String.length(password) >= start + length do
-      String.slice(password, start - 1, length)
-    else
-      extension = password |> String.slice(index - 1, index) |> String.reverse()
-      extend(password <> extension, index + 1, start, length)
-    end
+  def find(x, seed) when x <= byte_size(seed), do: String.at(seed, x - 1)
+
+  def find(x, seed) do
+    k = find_iteration(x, byte_size(seed))
+    y = x - byte_size(seed)
+    offset = y - t(k - 1) - 1
+    source = 2 * k - 1 - offset
+
+    find(source, seed)
   end
+
+  defp find_iteration(x, seed_len) do
+    y = x - seed_len
+    ceil((:math.sqrt(8 * y + 1) - 1) / 2)
+  end
+
+  defp t(x), do: div(x * (x + 1), 2)
 
   def parse do
     [seed, start, length] = Klaus.Input.lines(8)
