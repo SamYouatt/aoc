@@ -111,6 +111,28 @@ defmodule Klaus.Grid do
   @neighbours [{-1, 0}, {1, 0}, {0, -1}, {0, 1}]
   @all_neighbours for dy <- -1..1, dx <- -1..1, {dx, dy} != {0, 0}, do: {dx, dy}
 
+  @spec reachable_coords(t(), coord()) :: MapSet.t(coord())
+  def reachable_coords(grid, start) do
+    value = get(grid, start)
+    reachable_coords(grid, start, &(&1 === value))
+  end
+
+  @spec reachable_coords(t(), coord(), (any() -> boolean())) :: MapSet.t(coord())
+  def reachable_coords(grid, start, passable?) do
+    flood(grid, [start], passable?, MapSet.new())
+  end
+
+  defp flood(_grid, [], _passable?, reached), do: reached
+
+  defp flood(grid, [{x, y} = pos | rest], passable?, reached) do
+    if pos not in reached and in_bounds?(grid, pos) and passable?.(get(grid, pos)) do
+      next = for {dx, dy} <- @neighbours, do: {x + dx, y + dy}
+      flood(grid, next ++ rest, passable?, MapSet.put(reached, pos))
+    else
+      flood(grid, rest, passable?, reached)
+    end
+  end
+
   @doc "Get all the values of in bound neighbours. Default is direct neighbours. :any can be specified to include diagonals"
   @spec neighbours(t(), coord(), :direct | :all) :: [any()]
   def neighbours(grid, coord, mode \\ :direct)
