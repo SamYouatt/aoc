@@ -6,6 +6,7 @@ defmodule Klaus.MixProject do
       app: :klaus,
       version: "0.1.0",
       elixir: "~> 1.19",
+      test_ignore_filters: [~r{^test/fixtures/}],
       start_permanent: Mix.env() == :prod,
       deps: deps()
     ]
